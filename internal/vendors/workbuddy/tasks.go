@@ -1104,6 +1104,7 @@ const (
 //   - 桌面事件的 knowledgeId/knowledgeName 是空字符串（官方桌面抓包）；
 //   - 计费域要求这两个字段是数组，写成字符串会 400 code 10001
 //     「all 1 events rejected by format validation」。
+//
 // 布尔/数值零值字段也必须在，缺字段同样会触发 format validation。
 // userId 缺失时上游 200 但静默丢弃，不计分。
 func billingChatRequestSendEvent(cred *Credential, conversationID, requestID, modelID, modelName string) map[string]any {
@@ -1133,7 +1134,7 @@ func billingChatRequestSendEvent(cred *Credential, conversationID, requestID, mo
 		"traceId": requestID, "rootRequestId": requestID,
 		"parentConversationId": conversationID,
 		"agentName":            "default", "agentType": "conversation",
-		"userId":               cred.UIDValue(),
+		"userId": cred.UIDValue(),
 	}
 }
 
