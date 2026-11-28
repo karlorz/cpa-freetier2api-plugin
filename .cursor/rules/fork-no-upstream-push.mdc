@@ -3,7 +3,7 @@ description: karlorz fork of freetier2api — push origin only, never Likhixang 
 alwaysApply: true
 ---
 
-# freetier2api is a karlorz fork of Likhixang v0.1.49
+# freetier2api is a karlorz fork of Likhixang v0.1.51
 
 Checkout: `/Users/karlchow/Desktop/code/cpa-freetier2api-plugin`
 Origin: https://github.com/karlorz/cpa-freetier2api-plugin
@@ -11,7 +11,9 @@ Upstream: https://github.com/Likhixang/cpa-freetier2api-plugin
 
 ## Do
 
-- Keep the WorkBuddy `/v2/report` 10001 patch on top of `v0.1.49`
+- Keep the WorkBuddy `/v2/report` 10001 patch and hidden state-directory fix on top of upstream `v0.1.51`
+- Credential-creation tests must use a fake host and temporary directories
+- Local release packages go under `dist/releases/v0.1.51-local.1/`
 - `git push origin` when the operator wants the fork updated
 - Overlay-deploy on kr01: backup `.so`, copy onto `freetier2api-v0.1.49.so`, `systemctl --user restart cliproxyapi`
 - Read `docs/FORK.md`
@@ -21,4 +23,4 @@ Upstream: https://github.com/Likhixang/cpa-freetier2api-plugin
 - `git push upstream` or open a public PR to Likhixang unless asked
 - GitHub Release or plugin-store publish
 
-Live overlay sha256 prefix: `12fff03b76a12789`.
+Live kr01 overlay sha256 prefix: `3b235d7d3dc05409` (upstream v0.1.51 plus WorkBuddy and hidden-state fixes; same v0.1.49 filename).

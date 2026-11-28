@@ -223,8 +223,8 @@ func openHostLog(path string) (*os.File, error) {
 
 // hostLogCandidates 返回宿主 main.log 的候选路径，按优先级排列。
 //
-// 插件拿不到宿主的 auth-dir，只能从自己的状态目录反推（状态目录通常落在
-// <auth-dir>/<plugin>）：
+// 插件拿不到宿主的 auth-dir，只能从自己的状态目录反推（默认落在
+// <auth-dir>/.freetier2api-plugin，隐藏目录以免 state.json 被当成凭证）：
 //
 //	<base>/auths/logs/main.log   auth-dir 是 <base>/auths
 //	<base>/logs/main.log         auth-dir 就是 <base>

@@ -472,7 +472,7 @@ func TestModelChangeMarksRestartPending(t *testing.T) {
 	}
 }
 
-// TestDefaultStateDirFallback 验证存在 ~/.cli-proxy-api 时优先用其子目录。
+// TestDefaultStateDirFallback 验证存在 ~/.cli-proxy-api 时优先用其隐藏子目录。
 func TestDefaultStateDirFallback(t *testing.T) {
 	tempHome := t.TempDir()
 	t.Setenv("HOME", tempHome)
@@ -486,13 +486,14 @@ func TestDefaultStateDirFallback(t *testing.T) {
 		t.Fatalf("defaultStateDir = %q, want %q", dir1, want1)
 	}
 
-	// 2. 存在 ~/.cli-proxy-api（Docker 挂载场景）→ 用其下 freetier2api 子目录
+	// 2. 存在 ~/.cli-proxy-api（Docker 挂载场景）→ 用其下隐藏子目录，
+	//    避免 state.json 被宿主/OMC 当成凭证扫描。
 	cpaDir := filepath.Join(tempHome, ".cli-proxy-api")
 	if errMkdir := os.MkdirAll(cpaDir, 0o755); errMkdir != nil {
 		t.Fatalf("create temp cpa dir: %v", errMkdir)
 	}
 	dir2 := app.DefaultStateDir()
-	want2 := filepath.Join(cpaDir, "freetier2api")
+	want2 := filepath.Join(cpaDir, ".freetier2api-plugin")
 	if dir2 != want2 {
 		t.Fatalf("defaultStateDir with cpa dir = %q, want %q", dir2, want2)
 	}

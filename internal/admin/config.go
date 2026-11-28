@@ -58,7 +58,10 @@ const (
 	DefaultCheckinAt = "10:00"
 	// CheckinHistoryLimitKey 是签到历史条数的配置键。
 	CheckinHistoryLimitKey = "checkin_history_limit"
-	// DefaultStateDirName 是默认状态目录名。
+	// DefaultStateDirName 是默认状态目录名（点前缀隐藏目录）。
+	// 落在宿主 auth-dir 下时必须保持隐藏：CPA FileTokenStore / OMC 会把
+	// 非隐藏子目录里的 *.json 当成凭证扫描，带 '/' 的相对名再被管理接口
+	// 判成 invalid name。
 	DefaultStateDirName = ".freetier2api-plugin"
 	// StateDirEnvOverride 是状态目录的环境变量覆盖项。
 	StateDirEnvOverride = "FREETIER2API_PLUGIN_HOME"
@@ -125,9 +128,11 @@ func DefaultPluginConfig() PluginConfig {
 	}
 }
 
-// DefaultStateDir 推断默认状态目录：环境变量 > 宿主凭证目录子路径 > 用户主目录 > 临时目录。
+// DefaultStateDir 推断默认状态目录：环境变量 > 宿主凭证目录隐藏子路径 > 用户主目录 > 临时目录。
 //
 // 三级回退是为了让插件在只读 HOME（容器、CI）里也能起来。
+// 宿主 ~/.cli-proxy-api 存在时用其下 DefaultStateDirName（隐藏目录），不要用
+// 非隐藏的 freetier2api/：那会把 state.json 泄漏进 Auth Files / OMC 凭证表。
 func DefaultStateDir() string {
 	if env := strings.TrimSpace(os.Getenv(StateDirEnvOverride)); env != "" {
 		return env
@@ -135,7 +140,7 @@ func DefaultStateDir() string {
 	if home, errHome := os.UserHomeDir(); errHome == nil && strings.TrimSpace(home) != "" {
 		cpaDir := filepath.Join(home, ".cli-proxy-api")
 		if info, errStat := os.Stat(cpaDir); errStat == nil && info.IsDir() {
-			return filepath.Join(cpaDir, "freetier2api")
+			return filepath.Join(cpaDir, DefaultStateDirName)
 		}
 		return filepath.Join(home, DefaultStateDirName)
 	}

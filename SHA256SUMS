@@ -1,2 +1,3 @@
-# Live kr01 overlay (filename still v0.1.49). dist/*.so is gitignored; this file records the hash.
-12fff03b76a12789f53017a5818b4c8998bd46b9de822fd80c8e2b78ce325759  dist/freetier2api.so
+# Live kr01 overlay: v0.1.51 plus WorkBuddy billing and hidden-state fixes (filename still v0.1.49).
+# Native source/build: /root/src/cpa-freetier2api-plugin-v0.1.51-local-20261128; Mac dist/ was not replaced.
+3b235d7d3dc05409ca0ee8d0401c581b10ae455ca3dce60c5693d01046f27298  /root/cliproxyapi/plugins/linux/arm64/freetier2api-v0.1.49.so

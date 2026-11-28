@@ -70,7 +70,7 @@ plugins:
 
 ### Option 3: Build from Source
 
-Requires Go 1.22+ and a C compiler (`CGO_ENABLED=1`), or use the bundled Docker build script (`golang:1.24` Debian glibc image):
+Requires Go 1.24+ and a C compiler (`CGO_ENABLED=1`), or use the bundled Docker build script (`golang:1.24` Debian glibc image):
 
 ```bash
 git clone https://github.com/Likhixang/cpa-freetier2api-plugin.git
@@ -138,7 +138,7 @@ Configure under `plugins.configs.freetier2api` in `config.yaml` (runtime setting
 | `model_name_tag` | string | `off` | Channel tag on model IDs: `off` (default) / `prefix` / `suffix`. When enabled, every vendor model gets a vendor prefix/suffix in its public ID (e.g. `zcodeglobal-GLM-5.3`) so same-name models can be pinned to a channel; tags are per-vendor, not per-account. Once tagged, same-name models are no longer merged across vendors. Takes effect after the host rebuilds its model registry (restart or credential reload; the console shows a restart-pending hint) |
 | `disabled_models` | string / list | empty | Disabled models (`vendor:model` or bare name) |
 | `extra_models` | string | empty | Additional model IDs to register (comma-separated) |
-| `state_dir` | string | `~/.freetier2api-plugin` | State and cache directory |
+| `state_dir` | string | `~/.freetier2api-plugin` | State and cache directory. If `~/.cli-proxy-api` exists, the default is its hidden child `.freetier2api-plugin` so `state.json` is not ingested as an auth file |
 | `log_level` | string | `info` | Log level: `debug` / `info` / `error` |
 
 ## Project Architecture

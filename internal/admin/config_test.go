@@ -1,6 +1,11 @@
 package admin
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestDecodeBlockListsAndUnknownKeys(t *testing.T) {
 	raw := []byte(`
@@ -81,6 +86,25 @@ func TestDefaultStateDirHonoursEnv(t *testing.T) {
 	t.Setenv(StateDirEnvOverride, "/tmp/custom-state")
 	if got := DefaultStateDir(); got != "/tmp/custom-state" {
 		t.Fatalf("state dir = %q", got)
+	}
+}
+
+func TestDefaultStateDirAuthDirChildIsHidden(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv(StateDirEnvOverride, "")
+	cpaDir := filepath.Join(home, ".cli-proxy-api")
+	if errMkdir := os.MkdirAll(cpaDir, 0o755); errMkdir != nil {
+		t.Fatalf("mkdir cpa dir: %v", errMkdir)
+	}
+	got := DefaultStateDir()
+	want := filepath.Join(cpaDir, DefaultStateDirName)
+	if got != want {
+		t.Fatalf("state dir = %q, want %q", got, want)
+	}
+	if !strings.HasPrefix(filepath.Base(got), ".") {
+		t.Fatalf("auth-dir state child %q must be hidden so the host does not ingest state.json as a credential", got)
 	}
 }
 

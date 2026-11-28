@@ -73,7 +73,7 @@ plugins:
 
 ### 方式三：源码编译
 
-需 Go 1.22+ 与 C 编译器（启用 `CGO_ENABLED=1`），或直接使用内置构建脚本：
+需 Go 1.24+ 与 C 编译器（启用 `CGO_ENABLED=1`），或直接使用内置构建脚本：
 
 ```bash
 git clone https://github.com/Likhixang/cpa-freetier2api-plugin.git
@@ -142,7 +142,7 @@ curl http://localhost:8317/v1/messages \
 | `model_name_tag` | string | `off` | 模型名渠道标识：`off`（默认，使用裸名）/ `prefix` / `suffix`。开启后各供应商模型对外 ID 自动带渠道前缀或后缀（如 `zcodeglobal-GLM-5.3`），同名模型可按渠道定点选择；标识按供应商统一生成、不区分账号。改动后需宿主重建模型注册表生效（重启或等凭据重载，控制台会提示「待生效」） |
 | `disabled_models` | string / list | 空 | 禁用模型列表（支持 `vendor:model` 或裸名，与控制台勾选合并） |
 | `extra_models` | string | 空 | 额外补充注册的模型名（逗号分隔） |
-| `state_dir` | string | `~/.freetier2api-plugin` | 状态与缓存目录（若存在 `~/.cli-proxy-api` 则默认使用其下 `freetier2api` 子目录） |
+| `state_dir` | string | `~/.freetier2api-plugin` | 状态与缓存目录（若存在 `~/.cli-proxy-api` 则默认使用其下隐藏目录 `.freetier2api-plugin`，避免 `state.json` 被宿主当成凭证扫描） |
 | `log_level` | string | `info` | 控制台与 stderr 日志级别：`debug` / `info` / `error` |
 | `log_to_host` | bool | `true` | 插件日志是否异步镜像追加至宿主 `main.log`，宿主面板日志页可见 |
 | `host_log_file` | string | 空 | 宿主日志文件路径（留空自动探测 `<auth-dir>/logs/main.log` 或 `<logs>/main.log`） |
