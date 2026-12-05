@@ -1,8 +1,16 @@
-# karlorz fork — local fixes on Likhixang v0.1.51
+# karlorz fork — local fixes on Likhixang v0.1.53
 
-This checkout is a GitHub fork of https://github.com/Likhixang/cpa-freetier2api-plugin. On 2026-11-28, upstream tag `v0.1.51` (`7d54e8a`) was integrated while preserving the WorkBuddy global `/v2/report` 10001 patch and the hidden default state-directory fix. The local release also isolates the AutoClaw credential-creation integration test using the fake host, with assertions on its save callback and absence of a disk credential.
+This checkout is a GitHub fork of https://github.com/Likhixang/cpa-freetier2api-plugin. Current upstream baseline is tag `v0.1.53` (tag commit `56509a3`) plus the follow-up registry-claim docs correction `d8a1bcd`, integrated on top of fork `main` at `d57b9c7`. The fork preserves the WorkBuddy global `/v2/report` 10001 patch, the hidden default state-directory fix, and fake-host isolation of the AutoClaw credential-creation integration test, with assertions on its save callback and absence of a disk credential.
 
-The native linux/arm64 build on kr01 injects `main.pluginVersion=v0.1.51`; upstream's un-injected fallback is still `0.1.50`. The existing v0.1.49 filename and store pin remain in use for overlay deployment.
+## Baseline refs
+
+| Ref | Commit | Note |
+|-----|--------|------|
+| Upstream tag `v0.1.53` | `56509a3` | Tagged upstream release commit (annotated tag object `57b2a0a`) |
+| Upstream `main` | `d8a1bcd` | `docs: Remove unverified official registry listing claims`; one commit after the tag |
+| Local `main` | `d57b9c7` | Fork main before the staged merge commit |
+
+The historical native linux/arm64 build on kr01 injects `main.pluginVersion=v0.1.51`; upstream's un-injected fallback is still `0.1.50`. The existing v0.1.49 filename and store pin remain in use for the current overlay. Those build and overlay details are historical production facts, not part of the fork-release task.
 
 ## Remotes
 
@@ -13,7 +21,7 @@ The native linux/arm64 build on kr01 injects `main.pluginVersion=v0.1.51`; upstr
 
 Observed on host macos-dev: `/Users/karlchow/Desktop/code/cpa-freetier2api-plugin`
 
-## Paths
+## Paths (historical kr01 production overlay)
 
 | Role | Path |
 |------|------|
@@ -30,12 +38,20 @@ Observed on host macos-dev: `/Users/karlchow/Desktop/code/cpa-freetier2api-plugi
 
 - `git push upstream` / any push to Likhixang
 - Public PR to Likhixang unless the operator asks
-- GitHub Release / plugin-store publish / `registry.json` upload
+- plugin-store publish / `registry.json` upload
+- Deploying to kr01 production without a separate owner gate
 - Relabeling the live `.so` away from `v0.1.49` unless the operator asks
+- Claiming a fork release succeeded or was deployed before GitHub CI passes
 
 A plugin-store reinstall or upgrade would overwrite the local fixes. Build from the combined source for future updates.
 
-## 2026-11-28 verification
+## Fork release
+
+Fork releases belong on karlorz origin only. The proposed suffix tag for the current baseline is `v0.1.53-0`; it is pending GitHub CI and has not been created, published, or deployed. Validation for this assignment is GitHub CI only.
+
+Routine for later releases: review the upstream merge, preserve the overlays listed here, pass fresh GitHub CI on the merge commit, then create and publish the next reviewed suffix tag (`vX.Y.Z-N`) on karlorz origin. A suffix release never implies a kr01 production deploy; production deployment remains a separate owner gate.
+
+## 2026-11-28 verification (historical)
 
 Native Go 1.25.0 on kr01 passed `go test ./... -count=1 -timeout 300s`, `go vet ./...`, and race tests for `internal/core`, `internal/state`, `internal/auth`, `internal/tasks`, and `internal/admin`. Build command:
 
@@ -51,13 +67,13 @@ After the user-service restart, the management API reported `v0.1.51`, active re
 
 - `git push origin` (karlorz fork)
 - `git fetch upstream` then merge/rebase locally when asked
-- `go test ./...` on Mac
-- linux/arm64 c-shared rebuild on kr01, then overlay copy + `systemctl --user restart cliproxyapi`
+- GitHub fork release on karlorz origin, authorized for this assignment with proposed tag `v0.1.53-0`, pending GitHub CI
+- linux/arm64 c-shared rebuild on kr01, then overlay copy + `systemctl --user restart cliproxyapi`, only under a separate production-deploy owner gate
 - Do **not** restart the leftover **system** unit (port 8317 bind race)
 
-## Local release
+## Local release (historical)
 
-Local release version: `v0.1.51-local.1`. Artifacts are written under `dist/releases/v0.1.51-local.1/`, with one-library ZIP archives and `checksums.txt`. Native macOS ARM64 builds run on macos-dev; native Linux ARM64 builds run on kr01 in a separate source directory. Build metadata is injected with `-X main.pluginVersion=v0.1.51-local.1`.
+Local release version: `v0.1.51-local.1`. Artifacts were written under `dist/releases/v0.1.51-local.1/`, with one-library ZIP archives and `checksums.txt`. Native macOS ARM64 builds ran on macos-dev; native Linux ARM64 builds ran on kr01 in a separate source directory. Build metadata was injected with `-X main.pluginVersion=v0.1.51-local.1`.
 
 Each release directory includes release notes and a source archive pinned to the build commit. The local Git tag records that source commit. The existing production overlay is recorded separately above.
 
