@@ -486,6 +486,41 @@ func TestChatAggregatesSSEIntoOpenAIResponse(t *testing.T) {
 	}
 }
 
+func TestChatMapsErrorFinishReasonToStop(t *testing.T) {
+	stubHost(t)
+	errorSSE := strings.ReplaceAll(chatSSEFixture, `"finish_reason":"stop"`, `"finish_reason":"error"`)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case EpModels:
+			_, _ = w.Write([]byte(catalogFixture))
+		case EpChat:
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = w.Write([]byte(errorSSE))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	cfg := testConfig(t, server.URL)
+	body, errChat := Chat(context.Background(), "", ChatRequest{
+		Credential: testCredential(),
+		Profile:    cfg,
+		Body:       []byte(`{"model":"glm-5.2","messages":[{"role":"user","content":"hi"}]}`),
+	})
+	if errChat != nil {
+		t.Fatalf("Chat: %v", errChat)
+	}
+	var got map[string]any
+	if errJSON := json.Unmarshal(body, &got); errJSON != nil {
+		t.Fatalf("decode: %v", errJSON)
+	}
+	choices, _ := got["choices"].([]any)
+	choice, _ := choices[0].(map[string]any)
+	if choice["finish_reason"] != "stop" {
+		t.Fatalf("finish_reason = %v, want stop", choice["finish_reason"])
+	}
+}
+
 func TestChatStreamEmitsOpenAIChunks(t *testing.T) {
 	stubHost(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
