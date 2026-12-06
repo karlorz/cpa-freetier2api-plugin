@@ -347,6 +347,94 @@ func TestToolPairingRepackAndCleanup(t *testing.T) {
 	}
 }
 
+func TestStreamMapsErrorFinishReasonToStop(t *testing.T) {
+	stream := strings.Join([]string{
+		`data: {"id":"c1","model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":null}]}`,
+		"",
+		`data: {"choices":[{"index":0,"delta":{},"finish_reason":"error"}]}`,
+		"",
+		"data: [DONE]",
+		"",
+	}, "\n")
+	var frames [][]byte
+	if _, errStream := Stream(strings.NewReader(stream), StreamOptions{
+		Emit: func(payload []byte) error {
+			frames = append(frames, append([]byte(nil), payload...))
+			return nil
+		},
+	}); errStream != nil {
+		t.Fatalf("Stream: %v", errStream)
+	}
+	if len(frames) < 2 {
+		t.Fatalf("want 2 frames, got %d", len(frames))
+	}
+	if !strings.Contains(string(frames[len(frames)-1]), `"finish_reason":"stop"`) {
+		t.Fatalf("error finish_reason must become stop: %s", frames[len(frames)-1])
+	}
+}
+
+func TestAggregateMapsErrorFinishReasonAndDropsTruncatedTools(t *testing.T) {
+	stream := strings.Join([]string{
+		`data: {"id":"c1","model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"Bash","arguments":"{\"cmd\":"}}]}}]}`,
+		"",
+		`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"ls"}}]}}]}`,
+		"",
+		`data: {"choices":[{"index":0,"delta":{},"finish_reason":"error"}]}`,
+		"",
+		"data: [DONE]",
+		"",
+	}, "\n")
+	aggregated, errAggregate := Aggregate(strings.NewReader(stream))
+	if errAggregate != nil {
+		t.Fatalf("Aggregate: %v", errAggregate)
+	}
+	var response struct {
+		Choices []struct {
+			Message struct {
+				ToolCalls []any `json:"tool_calls"`
+			} `json:"message"`
+			FinishReason string `json:"finish_reason"`
+		} `json:"choices"`
+	}
+	if errUnmarshal := json.Unmarshal(aggregated, &response); errUnmarshal != nil {
+		t.Fatalf("decode: %v", errUnmarshal)
+	}
+	if response.Choices[0].FinishReason != "stop" {
+		t.Fatalf("finish_reason = %q, want stop", response.Choices[0].FinishReason)
+	}
+	if len(response.Choices[0].Message.ToolCalls) != 0 {
+		t.Fatalf("truncated tool calls on error must be dropped, got %+v", response.Choices[0].Message.ToolCalls)
+	}
+}
+
+func TestAggregateKeepsToolCallsFinishReason(t *testing.T) {
+	stream := strings.Join([]string{
+		`data: {"id":"c1","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"Bash","arguments":"{\"cmd\":"}}]}}]}`,
+		"",
+		`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"ls\"}"}}]}}]}`,
+		"",
+		`data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}`,
+		"",
+		"data: [DONE]",
+		"",
+	}, "\n")
+	aggregated, errAggregate := Aggregate(strings.NewReader(stream))
+	if errAggregate != nil {
+		t.Fatalf("Aggregate: %v", errAggregate)
+	}
+	var response struct {
+		Choices []struct {
+			FinishReason string `json:"finish_reason"`
+		} `json:"choices"`
+	}
+	if errUnmarshal := json.Unmarshal(aggregated, &response); errUnmarshal != nil {
+		t.Fatalf("decode: %v", errUnmarshal)
+	}
+	if response.Choices[0].FinishReason != "tool_calls" {
+		t.Fatalf("tool_calls must survive, got %q", response.Choices[0].FinishReason)
+	}
+}
+
 // TestDropTruncatedToolCalls 验证残缺参数的工具调用被丢弃。
 func TestDropTruncatedToolCalls(t *testing.T) {
 	calls := []any{

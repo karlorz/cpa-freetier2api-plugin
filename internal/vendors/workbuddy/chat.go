@@ -1170,8 +1170,9 @@ func normalizeFrame(frame map[string]any) map[string]any {
 		out["id"] = "chatcmpl-wb2api"
 	}
 
+	model, _ := out["model"].(string)
 	if choices, okChoices := frame["choices"].([]any); okChoices {
-		out["choices"] = normalizeChoices(choices)
+		out["choices"] = normalizeChoices(choices, model)
 	} else {
 		out["choices"] = []any{}
 	}
@@ -1186,7 +1187,7 @@ func normalizeFrame(frame map[string]any) map[string]any {
 }
 
 // normalizeChoices 重建 choices。
-func normalizeChoices(choices []any) []any {
+func normalizeChoices(choices []any, model string) []any {
 	out := make([]any, 0, len(choices))
 	for _, item := range choices {
 		choice, okChoice := item.(map[string]any)
@@ -1202,7 +1203,7 @@ func normalizeChoices(choices []any) []any {
 		}
 		// finish_reason 空串归一为 null（客户端靠它判断结束）。
 		if reason, okReason := choice["finish_reason"].(string); okReason && strings.TrimSpace(reason) != "" {
-			normalized["finish_reason"] = reason
+			normalized["finish_reason"] = core.NormalizeOpenAIFinishReason("workbuddy", model, reason)
 		} else {
 			normalized["finish_reason"] = nil
 		}
@@ -1341,13 +1342,15 @@ func Aggregate(body io.Reader) ([]byte, error) {
 	}
 	if len(toolCalls) > 0 {
 		// 输出被截断或流没正常结束时，工具参数必然不完整，丢弃它们。
-		if finishReason == "length" || !sawDone {
+		rawFinish := strings.TrimSpace(finishReason)
+		if finishReason == "length" || !sawDone || (rawFinish != "" && !core.IsAllowlistedOpenAIFinishReason(rawFinish)) {
 			toolCalls = DropTruncatedToolCalls(toolCalls)
 		}
 		if len(toolCalls) > 0 {
 			message["tool_calls"] = sortToolCalls(toolCalls)
 		}
 	}
+	finishReason = core.NormalizeOpenAIFinishReason("workbuddy", model, finishReason)
 	if strings.TrimSpace(finishReason) == "" {
 		finishReason = "stop"
 	}

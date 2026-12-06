@@ -372,6 +372,10 @@ func Chat(ctx context.Context, baseURL string, req ChatRequest) ([]byte, error) 
 			}
 		}
 	}
+	finish = core.NormalizeOpenAIFinishReason("trae", model, finish)
+	if strings.TrimSpace(finish) == "" {
+		finish = "stop"
+	}
 
 	message := map[string]any{
 		"role":              "assistant",

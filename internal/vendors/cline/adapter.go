@@ -189,7 +189,7 @@ func (v *adapter) Execute(ctx context.Context, cred *core.Credential, req *core.
 		return nil, core.ToPluginError(errChat)
 	}
 	return &pluginapi.ExecutorResponse{
-		Payload: payload,
+		Payload: core.RewriteOpenAIFinishReasonJSON("cline", "", payload),
 		Headers: map[string][]string{"Content-Type": {core.ContentTypeJSON}},
 	}, nil
 }
@@ -209,7 +209,7 @@ func (v *adapter) ExecuteStream(ctx context.Context, cred *core.Credential, req 
 		return core.ToPluginError(errStream)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	return hostbridge.ForwardRawSSE(resp.Body, sink.Emit)
+	return hostbridge.ForwardRawSSEAllowlistedFinishReason(resp.Body, "cline", sink.Emit)
 }
 
 // ---- 登录与续期 ----
