@@ -8,10 +8,12 @@ package hostbridge
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"strings"
 
 	"freetier2api-plugin/internal/core"
+	"freetier2api-plugin/internal/logger"
 )
 
 // SSEScannerBuffer 是单帧的上限（默认 64KB 会截断工具参数这类长帧）。
@@ -47,7 +49,11 @@ func NewSSEScanner(r io.Reader) *bufio.Scanner {
 // data JSON 里未知的 finish_reason 收成 stop（error/repeat 等）。
 func ForwardRawSSEAllowlistedFinishReason(body io.Reader, vendor string, emit func([]byte) error) error {
 	return ForwardRawSSE(body, func(payload []byte) error {
-		return emit(core.RewriteOpenAIFinishReasonJSON(vendor, "", payload))
+		rewritten := core.RewriteOpenAIFinishReasonJSON(vendor, "", payload)
+		if !bytes.Equal(rewritten, payload) {
+			logger.Info("normalized unknown finish_reason vendor=%s via raw SSE rewrite", vendor)
+		}
+		return emit(rewritten)
 	})
 }
 

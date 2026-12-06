@@ -22,6 +22,7 @@ import (
 
 	"freetier2api-plugin/internal/core"
 	"freetier2api-plugin/internal/hostbridge"
+	"freetier2api-plugin/internal/logger"
 )
 
 // ---- 端点与实例 profile ----
@@ -372,7 +373,11 @@ func Chat(ctx context.Context, baseURL string, req ChatRequest) ([]byte, error) 
 			}
 		}
 	}
+	originalFinish := finish
 	finish = core.NormalizeOpenAIFinishReason("trae", model, finish)
+	if finish != originalFinish && strings.TrimSpace(originalFinish) != "" {
+		logger.Info("normalized unknown finish_reason vendor=trae model=%s original=%s -> %s", model, originalFinish, finish)
+	}
 	if strings.TrimSpace(finish) == "" {
 		finish = "stop"
 	}

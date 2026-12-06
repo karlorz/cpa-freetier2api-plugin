@@ -3,8 +3,6 @@ package core
 import (
 	"encoding/json"
 	"strings"
-
-	"freetier2api-plugin/internal/logger"
 )
 
 // IsAllowlistedOpenAIFinishReason reports whether reason is a value grokgod
@@ -28,7 +26,6 @@ func NormalizeOpenAIFinishReason(vendor, model, reason string) string {
 	if IsAllowlistedOpenAIFinishReason(trimmed) {
 		return trimmed
 	}
-	logger.Info("normalized unknown finish_reason vendor=%s model=%s original=%s -> stop", vendor, model, trimmed)
 	return "stop"
 }
 

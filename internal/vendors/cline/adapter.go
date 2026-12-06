@@ -188,8 +188,12 @@ func (v *adapter) Execute(ctx context.Context, cred *core.Credential, req *core.
 	if errChat != nil {
 		return nil, core.ToPluginError(errChat)
 	}
+	rewritten := core.RewriteOpenAIFinishReasonJSON("cline", "", payload)
+	if string(rewritten) != string(payload) {
+		logger.Info("normalized unknown finish_reason vendor=cline via non-stream rewrite")
+	}
 	return &pluginapi.ExecutorResponse{
-		Payload: core.RewriteOpenAIFinishReasonJSON("cline", "", payload),
+		Payload: rewritten,
 		Headers: map[string][]string{"Content-Type": {core.ContentTypeJSON}},
 	}, nil
 }

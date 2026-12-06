@@ -1203,7 +1203,11 @@ func normalizeChoices(choices []any, model string) []any {
 		}
 		// finish_reason 空串归一为 null（客户端靠它判断结束）。
 		if reason, okReason := choice["finish_reason"].(string); okReason && strings.TrimSpace(reason) != "" {
-			normalized["finish_reason"] = core.NormalizeOpenAIFinishReason("workbuddy", model, reason)
+			next := core.NormalizeOpenAIFinishReason("workbuddy", model, reason)
+			if next != reason {
+				logger.Info("normalized unknown finish_reason vendor=workbuddy model=%s original=%s -> %s", model, reason, next)
+			}
+			normalized["finish_reason"] = next
 		} else {
 			normalized["finish_reason"] = nil
 		}
@@ -1350,7 +1354,11 @@ func Aggregate(body io.Reader) ([]byte, error) {
 			message["tool_calls"] = sortToolCalls(toolCalls)
 		}
 	}
+	originalFinish := finishReason
 	finishReason = core.NormalizeOpenAIFinishReason("workbuddy", model, finishReason)
+	if finishReason != originalFinish && strings.TrimSpace(originalFinish) != "" {
+		logger.Info("normalized unknown finish_reason vendor=workbuddy model=%s original=%s -> %s", model, originalFinish, finishReason)
+	}
 	if strings.TrimSpace(finishReason) == "" {
 		finishReason = "stop"
 	}
