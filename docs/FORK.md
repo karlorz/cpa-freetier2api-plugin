@@ -1,6 +1,6 @@
 # karlorz fork — local fixes on Likhixang v0.1.53
 
-This checkout is a GitHub fork of https://github.com/Likhixang/cpa-freetier2api-plugin. Current upstream baseline is tag `v0.1.53` (tag commit `56509a3`) plus the follow-up registry-claim docs correction `d8a1bcd`, integrated on top of fork `main` at `d57b9c7`. The fork preserves the WorkBuddy global `/v2/report` 10001 patch, the hidden default state-directory fix, and fake-host isolation of the AutoClaw credential-creation integration test, with assertions on its save callback and absence of a disk credential.
+This checkout is a GitHub fork of https://github.com/Likhixang/cpa-freetier2api-plugin. Current upstream baseline is tag `v0.1.54` (tag commit `6eb3893`), integrated on top of fork `main` at `d57b9c7`. The fork preserves the WorkBuddy global `/v2/report` 10001 patch, the hidden default state-directory fix, and fake-host isolation of the AutoClaw credential-creation integration test, with assertions on its save callback and absence of a disk credential.
 
 ## Baseline refs
 
@@ -67,7 +67,7 @@ After the user-service restart, the management API reported `v0.1.51`, active re
 
 - `git push origin` (karlorz fork)
 - `git fetch upstream` then merge/rebase locally when asked
-- GitHub fork release on karlorz origin, authorized for this assignment with proposed tag `v0.1.53-0`, pending GitHub CI
+- GitHub fork release on karlorz origin, authorized for this assignment with proposed tag `v0.1.54-0`, pending GitHub CI
 - linux/arm64 c-shared rebuild on kr01, then overlay copy + `systemctl --user restart cliproxyapi`, only under a separate production-deploy owner gate
 - Do **not** restart the leftover **system** unit (port 8317 bind race)
 

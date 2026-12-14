@@ -1,6 +1,6 @@
 # AGENTS.md — cpa-freetier2api-plugin (karlorz fork)
 
-GitHub fork of Likhixang/cpa-freetier2api-plugin. Current upstream baseline: tag `v0.1.53` (tag commit `56509a3`) plus the follow-up registry-claim docs correction `d8a1bcd`; local `main` before the staged merge is `d57b9c7`. Preserve the WorkBuddy global `/v2/report` 10001 overlay, hidden default state directory, and fake-host isolation of credential-creation tests. Local release `v0.1.51-local.1` under `dist/releases/` is historical.
+GitHub fork of Likhixang/cpa-freetier2api-plugin. Current upstream baseline: tag `v0.1.54` (tag commit `6eb3893`); local `main` before the staged merge is `d57b9c7`. Preserve the WorkBuddy global `/v2/report` 10001 overlay, hidden default state directory, and fake-host isolation of credential-creation tests. Local release `v0.1.51-local.1` under `dist/releases/` is historical.
 
 Read `docs/FORK.md` before any git or release action.
 
@@ -15,7 +15,7 @@ Push to **karlorz origin** only. Do not push to Likhixang. Do not open a public 
 
 ## Fork release
 
-Proposed suffix tag `v0.1.53-0`, pending GitHub CI. Do not claim the release succeeded or was deployed before CI passes. Future routine releases use reviewed suffix tags (`vX.Y.Z-N`), each gated by fresh GitHub CI and preservation of the overlays below. Validation for this task is GitHub CI only.
+Proposed suffix tag `v0.1.54-0`, pending GitHub CI. Do not claim the release succeeded or was deployed before CI passes. Future routine releases use reviewed suffix tags (`vX.Y.Z-N`), each gated by fresh GitHub CI and preservation of the overlays below. Validation for this task is GitHub CI only.
 
 ## Overlay deploy (kr01, historical)
 
