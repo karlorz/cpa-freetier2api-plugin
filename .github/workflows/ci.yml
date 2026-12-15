@@ -1,7 +1,9 @@
 name: CI
 
 # main 分支提交与 PR 仅运行轻量测试门禁（ubuntu 单机环境，1~2 分钟）；
-# 打 v* tag（或手动 workflow_dispatch）时额外触发 5 平台多架构编译，并在 tag 时发布 Release。
+# 打 v* tag（或手动 workflow_dispatch）时额外触发多平台编译，并在 tag 时发布 Release。
+# 2026-12-15: darwin/macos-15 jobs disabled (owner: skip mac release/disable) after
+# GitHub-hosted macos-15 never acquired a runner on v0.1.54-1.
 on:
   push:
     branches: [main]
@@ -65,7 +67,8 @@ jobs:
     # 仅在推送 v* tag 或手动触发时才执行多平台重型构建，避免日常 PR/commit 消耗 macOS/Windows 配额
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
-    # darwin/amd64 与 windows/amd64 属于尽力而为的平台：失败不阻塞其他平台出产物与 Release。
+    # windows/amd64 属于尽力而为的平台：失败不阻塞其他平台出产物与 Release。
+    # darwin/macos-15 is disabled (see matrix comments).
     continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
@@ -73,8 +76,9 @@ jobs:
         include:
           - { os: ubuntu-latest,  goos: linux,   goarch: amd64, ext: so,    cc: gcc,                   experimental: false }
           - { os: ubuntu-latest,  goos: linux,   goarch: arm64, ext: so,    cc: aarch64-linux-gnu-gcc, experimental: false }
-          - { os: macos-15,       goos: darwin,  goarch: arm64, ext: dylib, cc: clang,                 experimental: false }
-          - { os: macos-15,       goos: darwin,  goarch: amd64, ext: dylib, cc: 'clang -arch x86_64', experimental: true }
+          # darwin/macos-15 disabled 2026-12-15: hosted runner not acquired (runs 49538616692, 49542227874).
+          # - { os: macos-15,       goos: darwin,  goarch: arm64, ext: dylib, cc: clang,                 experimental: false }
+          # - { os: macos-15,       goos: darwin,  goarch: amd64, ext: dylib, cc: 'clang -arch x86_64', experimental: true }
           - { os: windows-latest, goos: windows, goarch: amd64, ext: dll,   cc: gcc,                   experimental: true }
     steps:
       - uses: actions/checkout@v7
@@ -196,8 +200,8 @@ jobs:
             echo '| --- | --- |'
             echo '| Linux x86_64 | `freetier2api_<版本>_linux_amd64.zip` |'
             echo '| Linux arm64 | `freetier2api_<版本>_linux_arm64.zip` |'
-            echo '| macOS Apple Silicon | `freetier2api_<版本>_darwin_arm64.zip` |'
-            echo '| macOS Intel | `freetier2api_<版本>_darwin_amd64.zip` |'
+            echo '| macOS Apple Silicon | skipped this tag (hosted macos-15 not acquired) |'
+            echo '| macOS Intel | skipped this tag (hosted macos-15 not acquired) |'
             echo '| Windows x64 | `freetier2api_<版本>_windows_amd64.zip` |'
             echo
             echo '`checksums.txt` 可用于核对归档完整性；配置与账号导入见仓库 README。'
