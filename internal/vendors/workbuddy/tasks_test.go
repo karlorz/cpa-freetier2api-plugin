@@ -33,7 +33,6 @@ func testGlobalCredential(uid string) *Credential {
 	return credential
 }
 
-
 // TestBillingChatRequestSendEventShape 锁定计费域 /v2/report 事件形态。
 func TestBillingChatRequestSendEventShape(t *testing.T) {
 	event := billingChatRequestSendEvent(testGlobalCredential("uid-1234"), "conv-1", "req-1", "", "")
