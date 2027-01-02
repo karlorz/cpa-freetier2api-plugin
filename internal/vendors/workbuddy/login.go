@@ -182,6 +182,15 @@ func doLoginRequest(req *http.Request) (json.RawMessage, error) {
 	if resp.StatusCode >= 400 {
 		return nil, enrichClassifyError(resp.StatusCode, string(body), resp.Header)
 	}
+	// 轮询期间上游偶发返回空 body：视为待授权，不让后续 json.Unmarshal 把
+	// 「unexpected end of JSON input」当成终态错误终止轮询。
+	if strings.TrimSpace(string(body)) == "" {
+		return nil, &core.Failure{
+			Kind:   core.FailureKindClient,
+			Status: http.StatusNotFound,
+			Msg:    "blank login response while authorization pending",
+		}
+	}
 	var envelope struct {
 		Code int             `json:"code"`
 		Msg  string          `json:"msg"`

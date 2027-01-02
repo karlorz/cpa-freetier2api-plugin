@@ -1,6 +1,9 @@
 package workbuddy
 
 import (
+	"context"
+	"net/http"
+	"strings"
 	"testing"
 
 	"freetier2api-plugin/internal/core"
@@ -36,5 +39,20 @@ func TestIsLoginPendingRecognizesUpstreamCode(t *testing.T) {
 				t.Fatalf("IsLoginPending = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+// TestExchangeLoginTokenBlankBodyIsPending 验证轮询中空响应被当作待授权，
+// 不会以「unexpected end of JSON input」终止登录。
+func TestExchangeLoginTokenBlankBodyIsPending(t *testing.T) {
+	installHostHTTP(t, func(method, rawURL string) (int, string) {
+		if strings.Contains(rawURL, "/v2/plugin/auth/token") {
+			return http.StatusOK, ""
+		}
+		return http.StatusOK, `{"code":0,"data":{}}`
+	})
+	_, _, errToken := ExchangeLoginToken(context.Background(), RegionGlobal, "st-blank-body-test")
+	if errToken == nil || !IsLoginPending(errToken) {
+		t.Fatalf("blank token body should be treated as pending, got err=%v", errToken)
 	}
 }
