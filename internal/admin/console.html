@@ -1584,9 +1584,10 @@ details.fold > div { padding: 0 0 8px; }
     syncAccountSelection();
   }
 
-  // inviteLinkFor 把邀请码拼成官方邀请链接。
+  // inviteLinkFor 把邀请码拼成官方邀请落地页链接（/invite?code=... 会带
+  // invite_code 与 from_promotion=1 跳进官方登录/注册流程）。
   function inviteLinkFor(code) {
-    return "https://workbuddy.ai/invite?code=" + encodeURIComponent(String(code || ""));
+    return "https://www.workbuddy.ai/invite?code=" + encodeURIComponent(String(code || ""));
   }
 
   // copyText 优先用 Clipboard API，不可用时退回隐藏 textarea 复制。
@@ -1626,23 +1627,33 @@ details.fold > div { padding: 0 0 8px; }
       return td;
     }
     if (!r.ok) {
-      td.textContent = "--";
+      td.textContent = "查询失败";
       td.className = "muted";
-      td.title = r.message || "邀请信息查询失败";
+      td.title = r.message || "邀请信息查询失败（点「查询额度」重试）";
       return td;
     }
     var code = r.invite_code || "";
     if (code) {
       var line = el("div");
-      line.appendChild(el("span", code, "mono"));
-      var copyBtn = el("button", "复制", "act");
+      var codeSpan = el("span", code, "mono");
+      codeSpan.title = "点击复制邀请码";
+      codeSpan.style.cursor = "pointer";
+      codeSpan.addEventListener("click", function () {
+        copyText(code).then(function () {
+          var prev = codeSpan.textContent;
+          codeSpan.textContent = "已复制";
+          setTimeout(function () { codeSpan.textContent = prev; }, 1200);
+        });
+      });
+      line.appendChild(codeSpan);
+      var copyBtn = el("button", "复制链接", "act");
       copyBtn.type = "button";
-      copyBtn.title = "复制邀请链接 " + inviteLinkFor(code);
+      copyBtn.title = "复制官方邀请链接 " + inviteLinkFor(code);
       copyBtn.style.marginLeft = "6px";
       copyBtn.addEventListener("click", function () {
         copyText(inviteLinkFor(code)).then(function () {
           copyBtn.textContent = "已复制";
-          setTimeout(function () { copyBtn.textContent = "复制"; }, 1500);
+          setTimeout(function () { copyBtn.textContent = "复制链接"; }, 1500);
         });
       });
       line.appendChild(copyBtn);
@@ -1650,18 +1661,16 @@ details.fold > div { padding: 0 0 8px; }
     }
     var maxCount = r.max_invite_count || 15;
     var summaryText = "有效 " + (r.valid_invite_count || 0) + "/" + maxCount +
-      " · " + (r.total_credits || 0) + "积分";
-    var summary = el("div", summaryText, "muted");
-    if (r.message) {
-      summary.title = "上次刷新提示：" + r.message;
-    }
-    td.appendChild(summary);
+      " · " + (r.total_credits || 0) + "积分" + (r.cap_reached ? "（已满）" : "");
+    td.appendChild(el("div", summaryText, "muted"));
     var parts = [
-      "邀请码：" + (code || "未返回"),
-      "已绑定 " + (r.invite_count || 0) + " 个，已达成有效邀请 " + (r.valid_invite_count || 0) + " 个",
+      "邀请码：" + (code || "未返回") + "（点邀请码复制，点「复制链接」复制邀请链接）",
+      "已绑定 " + (r.invite_count || 0) + " 个，已达成有效邀请 " + (r.valid_invite_count || 0) +
+        " 个，待完成首条消息 " + (r.pending_count || 0) + " 个",
       "规则：受邀新账号通过邀请链接注册后，需发送首条消息才计为有效邀请",
       "单个邀请奖励 " + (r.inviter_reward_each || 100) + " 积分，邀请人上限 " + maxCount + " 人"
     ];
+    if (r.message) parts.push("上次刷新提示：" + r.message);
     if (r.fetched_at) parts.push("更新于 " + r.fetched_at.slice(0, 19).replace("T", " "));
     td.title = parts.join("\n");
     return td;
