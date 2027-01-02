@@ -8,12 +8,13 @@ import (
 
 // vendorDescriptor 是供应商的展示描述（供页面下拉与分组用）。
 type vendorDescriptor struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Region          string `json:"region"`
-	SupportsCheckin bool   `json:"supports_checkin"`
-	AuthMode        string `json:"auth_mode"`
-	SupportsLogin   bool   `json:"supports_login"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Region           string `json:"region"`
+	SupportsCheckin  bool   `json:"supports_checkin"`
+	SupportsReferral bool   `json:"supports_referral"`
+	AuthMode         string `json:"auth_mode"`
+	SupportsLogin    bool   `json:"supports_login"`
 	// SMSLogin 报告该供应商支持「手机号 + 短信验证码」两步登录表单。
 	SMSLogin bool `json:"sms_login"`
 	// PasteCallback 报告该供应商的登录是否需要（也支持）「粘贴 localhost 回调链接」兜底。
@@ -34,12 +35,13 @@ func (s *Service) buildVendorsPayload() map[string]any {
 			continue
 		}
 		descriptor := vendorDescriptor{
-			ID:              vendor.ID(),
-			Name:            vendor.Name(),
-			Region:          vendor.Region(),
-			SupportsCheckin: core.SupportsCheckin(vendor),
-			AuthMode:        vendorAuthMode(vendor),
-			SupportsLogin:   vendorSupportsLogin(vendor),
+			ID:               vendor.ID(),
+			Name:             vendor.Name(),
+			Region:           vendor.Region(),
+			SupportsCheckin:  core.SupportsCheckin(vendor),
+			SupportsReferral: supportsReferral(vendor),
+			AuthMode:         vendorAuthMode(vendor),
+			SupportsLogin:    vendorSupportsLogin(vendor),
 		}
 		if _, okSMS := core.As[core.SMSLoginProvider](vendor); okSMS {
 			descriptor.SMSLogin = true

@@ -213,6 +213,7 @@ func (s *Service) runQuotaBatch(done chan struct{}, jobs []quotaJob) {
 
 	outcomes := accountpkg.RunBatch(jobs, batchConcurrency, func(current quotaJob) (outcome quotaBatchOutcome) {
 		outcome.result = current.identity()
+		defer s.refreshReferralForJob(ctx, current)
 		// **成功与失败都要缓存**：缓存是账号表唯一的数据源。只缓存成功结果会让
 		// 失败账号在下次 /status 时退回「没有结果」，页面于是永远停在「查询中…」——
 		// 而「上游没有额度接口」这类结论早已确定，不存在还会变。
