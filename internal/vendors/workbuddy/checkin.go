@@ -125,7 +125,10 @@ func (c *Client) applyGlobalCheckinHeaders(req *http.Request, cred *Credential) 
 
 // ---- 邀请码与邀请奖励查询（国际版） ----
 
-const referralProgressPath = "/activity/workbuddy/invitation/v2/my-progress"
+const (
+	referralProgressPath = "/activity/workbuddy/invitation/v2/my-progress"
+	referralMyCodePath   = "/activity/workbuddy/invitation/v2/my-code"
+)
 
 // SupportsReferral 报告本实例是否提供邀请码查询（国际版支持，国内版未验证）。
 func (v *adapter) SupportsReferral() bool {
@@ -182,8 +185,16 @@ func (c *Client) FetchReferralProgress(ctx context.Context, cred *Credential) (*
 	if pending < 0 {
 		pending = 0
 	}
+	// 部分账号在 my-progress 里 invite_code 为空，但 my-code 已分配邀请码（实测 7 号中 5 号如此）。
+	// 兜底拉取失败不影响已拿到的邀请进度读数。
+	inviteCode := strings.TrimSpace(payload.InviteCode)
+	if inviteCode == "" {
+		if code, errCode := c.fetchMyInviteCode(ctx, endpoints.ChatBase, cred); errCode == nil {
+			inviteCode = code
+		}
+	}
 	return &core.ReferralInfo{
-		InviteCode:        strings.TrimSpace(payload.InviteCode),
+		InviteCode:        inviteCode,
 		InviteCount:       payload.InviteCount,
 		ValidInviteCount:  payload.ValidInviteCount,
 		MaxInviteCount:    payload.MaxInviteCount,
@@ -193,4 +204,25 @@ func (c *Client) FetchReferralProgress(ctx context.Context, cred *Credential) (*
 		InviterRewardEach: payload.InviterRewardCredits,
 		InviteeBonusEach:  payload.InviteeRewardCredits,
 	}, nil
+}
+
+// fetchMyInviteCode 从 /my-code 读取账号已分配的邀请码。
+func (c *Client) fetchMyInviteCode(ctx context.Context, base string, cred *Credential) (string, error) {
+	req, errReq := http.NewRequestWithContext(ctx, http.MethodGet, base+referralMyCodePath, nil)
+	if errReq != nil {
+		return "", fmt.Errorf("build referral my-code request: %w", errReq)
+	}
+	applyCommonHeaders(req, c, cred)
+	applyAuthHeaders(req, cred)
+	raw, errCall := c.doJSON(req)
+	if errCall != nil {
+		return "", errCall
+	}
+	var payload struct {
+		InviteCode string `json:"invite_code"`
+	}
+	if errUnmarshal := json.Unmarshal(raw, &payload); errUnmarshal != nil {
+		return "", fmt.Errorf("decode referral my-code: %w", errUnmarshal)
+	}
+	return strings.TrimSpace(payload.InviteCode), nil
 }
