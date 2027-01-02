@@ -91,3 +91,42 @@ func TestFetchReferralProgressSurfacesBusinessError(t *testing.T) {
 		t.Fatalf("error = %v, want upstream message surfaced", errFetch)
 	}
 }
+
+func TestFetchReferralProgressFallsBackToMyCode(t *testing.T) {
+	myCodeCalls := 0
+	installHostHTTP(t, func(_, rawURL string) (int, string) {
+		if strings.HasSuffix(rawURL, referralMyCodePath) {
+			myCodeCalls++
+			return http.StatusOK, `{"code":0,"data":{"invite_code":"55GQKSRJ","expires_at":"never"}}`
+		}
+		return http.StatusOK, `{"code":0,"data":{"invite_code":"","invite_count":2,"valid_invite_count":1}}`
+	})
+	client := NewClient(newRuntime(core.Env{}), Options{Context: context.Background()})
+	info, errFetch := client.FetchReferralProgress(context.Background(), testGlobalCredential("uid-fallback"))
+	if errFetch != nil {
+		t.Fatalf("FetchReferralProgress error = %v", errFetch)
+	}
+	if info.InviteCode != "55GQKSRJ" || myCodeCalls != 1 {
+		t.Fatalf("fallback code = %q (my-code calls=%d), want 55GQKSRJ once", info.InviteCode, myCodeCalls)
+	}
+	if info.InviteCount != 2 || info.ValidInviteCount != 1 || info.PendingCount != 1 {
+		t.Fatalf("progress counts not preserved: %+v", info)
+	}
+}
+
+func TestFetchReferralProgressMyCodeFallbackFailureIsNonFatal(t *testing.T) {
+	installHostHTTP(t, func(_, rawURL string) (int, string) {
+		if strings.HasSuffix(rawURL, referralMyCodePath) {
+			return http.StatusOK, `{"code":99999,"msg":"my-code unavailable"}`
+		}
+		return http.StatusOK, `{"code":0,"data":{"invite_code":"","invite_count":1,"valid_invite_count":0}}`
+	})
+	client := NewClient(newRuntime(core.Env{}), Options{Context: context.Background()})
+	info, errFetch := client.FetchReferralProgress(context.Background(), testGlobalCredential("uid-nonfatal"))
+	if errFetch != nil {
+		t.Fatalf("my-code fallback failure must not fail progress: %v", errFetch)
+	}
+	if info.InviteCode != "" || info.InviteCount != 1 {
+		t.Fatalf("unexpected info on nonfatal fallback: %+v", info)
+	}
+}
