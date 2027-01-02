@@ -72,13 +72,16 @@ type Service struct {
 	// 页面刷新会取消自己的管理 RPC，但后台这一轮要照常跑完（见 quota.go）。
 	quotaRunMu sync.Mutex
 	quotaRun   chan struct{}
+
+	referralMu    sync.RWMutex
+	referralCache map[string]referralResult
 }
 
 // New 构造管理 Service。
 func New(deps Deps, registry *core.Registry, pool *auth.Pool, taskService *tasks.Service) *Service {
 	return &Service{
 		deps: deps, registry: registry, pool: pool, tasks: taskService,
-		quotaCache: map[string]quotaResult{},
+		quotaCache: map[string]quotaResult{}, referralCache: map[string]referralResult{},
 	}
 }
 

@@ -123,6 +123,29 @@ type QuotaProvider interface {
 	Quota(ctx context.Context, cred *Credential) (*pluginapi.QuotaFetchResponse, error)
 }
 
+// ReferralInfo 是一次邀请码与邀请奖励读数（不含任何凭证）。
+//
+// InviteCount 是已绑定邀请数；ValidInviteCount 是已达成奖励条件的有效邀请数
+// （WorkBuddy 国际版规则：受邀新账号注册后发送首条消息才计为有效）。
+type ReferralInfo struct {
+	InviteCode        string `json:"invite_code"`
+	InviteCount       int64  `json:"invite_count"`
+	ValidInviteCount  int64  `json:"valid_invite_count"`
+	MaxInviteCount    int64  `json:"max_invite_count,omitempty"`
+	TotalCredits      int64  `json:"total_credits"`
+	PendingCount      int64  `json:"pending_count"`
+	CapReached        bool   `json:"cap_reached,omitempty"`
+	InviterRewardEach int64  `json:"inviter_reward_each,omitempty"`
+	InviteeBonusEach  int64  `json:"invitee_bonus_each,omitempty"`
+}
+
+// ReferralProvider 由能查询邀请码与邀请进度的供应商实现。
+// SupportsReferral 按实例/区域区分能力（WorkBuddy 国际版有、国内版不展示）。
+type ReferralProvider interface {
+	SupportsReferral() bool
+	Referral(ctx context.Context, cred *Credential) (*ReferralInfo, error)
+}
+
 // CheckinProvider 由提供签到的供应商实现。
 //
 // SupportsCheckin 仍然保留：同一供应商的不同区域可能只有部分区域有活动

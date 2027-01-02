@@ -108,6 +108,9 @@ type accountSummary struct {
 	// SupportsQuota 是「该供应商能否查出额度」的静态能力，与 Quota（查询结果）
 	// 是两件事：没有结果时它区分「还没查」与「永远查不出来」。
 	SupportsQuota bool `json:"supports_quota"`
+	// Referral 是邀请码 / 邀请返利读数（仅 supports_referral 为 true 的账号下发）。
+	Referral         *referralResult `json:"referral,omitempty"`
+	SupportsReferral bool            `json:"supports_referral"`
 	// Claim 是该账号的套餐领取状态；SupportsClaim 为 false 时前端不渲染入口。
 	Claim         *state.ClaimRecord `json:"claim,omitempty"`
 	SupportsClaim bool               `json:"supports_claim"`
@@ -234,6 +237,10 @@ func (s *Service) listAccountSummaries(ctx context.Context, callbackID string) [
 				// error in this plugin's account overview.
 				summary.Status = displayedAccountStatus(summary.Status, q.OK)
 			}
+		}
+		summary.SupportsReferral = supportsReferral(vendor)
+		if summary.SupportsReferral {
+			summary.Referral = s.getCachedReferral(vendor.ID(), uid, summary.AuthID)
 		}
 		out = append(out, summary)
 	}

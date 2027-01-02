@@ -510,6 +510,10 @@ details.fold > div { padding: 0 0 8px; }
         <h2 id="loginTitle">完成授权</h2>
         <div class="row" id="loginVariantRow" hidden style="display:none"></div>
         <div class="login-captcha" id="loginCaptcha" hidden></div>
+        <div class="row" id="loginInviteRow" hidden>
+          <input type="text" id="loginInviteCode" list="loginInviteCodeList" class="grow mono" placeholder="邀请码（可选）：如 AWDX958P">
+          <datalist id="loginInviteCodeList"></datalist>
+        </div>
         <div class="row">
           <input type="text" id="loginUrl" readonly class="grow mono">
           <button class="act" id="btnOpenUrl">打开链接</button>
@@ -517,6 +521,7 @@ details.fold > div { padding: 0 0 8px; }
           <button class="act" id="btnLoginCancel">取消</button>
         </div>
         <div class="hint" id="loginStatus">等待授权…</div>
+        <div class="hint" id="loginInviteHint" hidden></div>
         <details id="loginPasteBox" hidden>
           <summary>回调没到插件？粘贴回调链接</summary>
           <div class="hint" id="loginPasteHint"></div>
@@ -1409,7 +1414,7 @@ details.fold > div { padding: 0 0 8px; }
 
     var table = el("table");
     var head = el("tr");
-    ["", "状态", "供应商", "账号", "签到", "剩余 / 总额", "使用率", "刷新时间"]
+    ["", "状态", "供应商", "账号", "签到", "剩余 / 总额", "使用率", "邀请码 / 返利", "刷新时间"]
       .forEach(function (name) { head.appendChild(el("th", name)); });
     table.appendChild(head);
 
@@ -1558,6 +1563,9 @@ details.fold > div { padding: 0 0 8px; }
         row.appendChild(barCell);
       }
 
+      // 邀请码 / 返利列（仅 WorkBuddy 国际版等支持 ReferralProvider 的供应商）
+      row.appendChild(referralCell(account));
+
       // 刷新时间列（展示凭证文件的最后更新时间）
       var rt = account.refreshed_at ? new Date(account.refreshed_at).toLocaleString() : "-";
       row.appendChild(el("td", rt, "muted"));
@@ -1574,6 +1582,98 @@ details.fold > div { padding: 0 0 8px; }
     host.appendChild(summary);
 
     syncAccountSelection();
+  }
+
+  // inviteLinkFor 把邀请码拼成官方邀请落地页链接（/invite?code=... 会带
+  // invite_code 与 from_promotion=1 跳进官方登录/注册流程）。
+  function inviteLinkFor(code) {
+    return "https://www.workbuddy.ai/invite?code=" + encodeURIComponent(String(code || ""));
+  }
+
+  // copyText 优先用 Clipboard API，不可用时退回隐藏 textarea 复制。
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(area);
+  }
+
+  // referralCell 渲染「邀请码 / 返利」单元格：
+  // 第一行邀请码 + 复制邀请链接按钮，第二行「有效 X/M · Y积分」。
+  function referralCell(account) {
+    var td = el("td");
+    if (!account.supports_referral) {
+      td.textContent = "—";
+      td.className = "muted";
+      td.title = "该供应商或区域不支持邀请码查询";
+      return td;
+    }
+    var r = account.referral;
+    if (!r) {
+      td.textContent = "查询中…";
+      td.className = "muted";
+      return td;
+    }
+    if (!r.ok) {
+      td.textContent = "查询失败";
+      td.className = "muted";
+      td.title = r.message || "邀请信息查询失败（点「查询额度」重试）";
+      return td;
+    }
+    var code = r.invite_code || "";
+    if (code) {
+      var line = el("div");
+      var codeSpan = el("span", code, "mono");
+      codeSpan.title = "点击复制邀请码";
+      codeSpan.style.cursor = "pointer";
+      codeSpan.addEventListener("click", function () {
+        copyText(code).then(function () {
+          var prev = codeSpan.textContent;
+          codeSpan.textContent = "已复制";
+          setTimeout(function () { codeSpan.textContent = prev; }, 1200);
+        });
+      });
+      line.appendChild(codeSpan);
+      var copyBtn = el("button", "复制链接", "act");
+      copyBtn.type = "button";
+      copyBtn.title = "复制官方邀请链接 " + inviteLinkFor(code);
+      copyBtn.style.marginLeft = "6px";
+      copyBtn.addEventListener("click", function () {
+        copyText(inviteLinkFor(code)).then(function () {
+          copyBtn.textContent = "已复制";
+          setTimeout(function () { copyBtn.textContent = "复制链接"; }, 1500);
+        });
+      });
+      line.appendChild(copyBtn);
+      td.appendChild(line);
+    }
+    var maxCount = r.max_invite_count || 15;
+    var summaryText = "有效 " + (r.valid_invite_count || 0) + "/" + maxCount +
+      " · " + (r.total_credits || 0) + "积分" + (r.cap_reached ? "（已满）" : "");
+    td.appendChild(el("div", summaryText, "muted"));
+    var parts = [
+      "邀请码：" + (code || "未返回") + "（点邀请码复制，点「复制链接」复制邀请链接）",
+      "已绑定 " + (r.invite_count || 0) + " 个，已达成有效邀请 " + (r.valid_invite_count || 0) +
+        " 个，待完成首条消息 " + (r.pending_count || 0) + " 个",
+      "规则：受邀新账号通过邀请链接注册后，需发送首条消息才计为有效邀请",
+      "单个邀请奖励 " + (r.inviter_reward_each || 100) + " 积分，邀请人上限 " + maxCount + " 人"
+    ];
+    if (r.message) parts.push("上次刷新提示：" + r.message);
+    if (r.fetched_at) parts.push("更新于 " + r.fetched_at.slice(0, 19).replace("T", " "));
+    td.title = parts.join("\n");
+    return td;
   }
 
   // loadStatus 拉取账号状态并渲染账号表，返回 Promise 以便调用方串行编排。
@@ -2559,6 +2659,45 @@ details.fold > div { padding: 0 0 8px; }
   // currentLoginState 记着本次登录的 state：粘贴回调链接时要带回去，
   // 插件据此认出是哪一个会话的回调。
   var currentLoginState = "";
+  var currentRawLoginUrl = "";
+
+  // withInviteParams 把邀请码附加到授权链接（官方登录页读取 invite_code /
+  // from_promotion 并透传到授权确认请求的 X-Invite-Code 头）。
+  function withInviteParams(rawURL, code) {
+    if (!rawURL) return "";
+    var clean = String(code || "").trim();
+    try {
+      var u = new URL(rawURL, window.location.origin);
+      if (clean) {
+        u.searchParams.set("invite_code", clean);
+        u.searchParams.set("from_promotion", "1");
+      } else {
+        u.searchParams.delete("invite_code");
+        u.searchParams.delete("from_promotion");
+      }
+      return u.toString();
+    } catch (e) {
+      return rawURL;
+    }
+  }
+
+  function populateInviteCodeOptions() {
+    var list = document.getElementById("loginInviteCodeList");
+    if (!list) return;
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var seen = {};
+    var accounts = (lastStatus && lastStatus.accounts) || [];
+    accounts.forEach(function (a) {
+      if (!a.referral || !a.referral.ok || !a.referral.invite_code) return;
+      var code = a.referral.invite_code;
+      if (seen[code]) return;
+      seen[code] = true;
+      var opt = el("option", null);
+      opt.value = code;
+      opt.label = (a.label || code) + "（有效 " + (a.referral.valid_invite_count || 0) + "）";
+      list.appendChild(opt);
+    });
+  }
 
   // startVendorAdd 根据供应商能力决定「添加账号」的动作。
   //
@@ -2926,6 +3065,7 @@ details.fold > div { padding: 0 0 8px; }
     currentSmsVendor = null;
     stopLoginPolling();
     currentLoginState = "";
+    currentRawLoginUrl = "";
     var box = document.getElementById("loginBox");
     document.getElementById("loginTitle").textContent = "完成授权";
     var urlField = document.getElementById("loginUrl");
@@ -2934,6 +3074,22 @@ details.fold > div { padding: 0 0 8px; }
     box.hidden = false;
     urlField.value = "";
     status.textContent = "正在获取授权链接…";
+
+    var inviteRow = document.getElementById("loginInviteRow");
+    var inviteInput = document.getElementById("loginInviteCode");
+    var inviteHint = document.getElementById("loginInviteHint");
+    var supportsInvite = !!(vendor && (vendor.supports_referral || vendor.id === "workbuddyglobal"));
+    if (inviteRow) inviteRow.hidden = !supportsInvite;
+    if (inviteInput) inviteInput.value = "";
+    if (inviteHint) {
+      inviteHint.hidden = !supportsInvite;
+      inviteHint.textContent = supportsInvite
+        ? "邀请码（选填）：填入邀请人的邀请码或从列表选择现有账号的邀请码后，授权链接会携带 invite_code。" +
+          "用新邮箱/账号在该页注册并完成授权时会绑定邀请关系；老账号或已绑定账号由上游自动忽略。" +
+          "注意：注册后还需发送首条消息，邀请才会计为有效并发放积分。"
+        : "";
+    }
+    if (supportsInvite) populateInviteCodeOptions();
 
     // 粘贴兜底只对「上游只认 localhost 回调」的供应商有意义（Trae / CodeArts）：
     // 别的供应商没有本机回调，展开它只会让人以为可以往这里贴东西。
@@ -2959,7 +3115,8 @@ details.fold > div { padding: 0 0 8px; }
         status.textContent = "获取授权链接失败：" + ((data && data.error) || "响应缺少 url");
         return;
       }
-      urlField.value = data.url;
+      currentRawLoginUrl = data.url;
+      urlField.value = withInviteParams(data.url, document.getElementById("loginInviteCode").value);
       status.textContent = "请打开下面的链接完成授权，页面会自动检测结果。";
       var state = data.state || "";
       currentLoginState = state;
@@ -3026,6 +3183,9 @@ details.fold > div { padding: 0 0 8px; }
     } catch (e) {
       document.getElementById("loginStatus").textContent = "复制失败，请手动选中复制。";
     }
+  });
+  document.getElementById("loginInviteCode").addEventListener("input", function () {
+    document.getElementById("loginUrl").value = withInviteParams(currentRawLoginUrl, this.value);
   });
   document.getElementById("btnLoginCancel").addEventListener("click", function () {
     stopLoginPolling();
