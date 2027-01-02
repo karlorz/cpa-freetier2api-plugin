@@ -909,6 +909,12 @@ details.fold > div { padding: 0 0 8px; }
   // 用一个前缀标记而不是改 api() 签名，调用点读起来更直白。
   var HOST_PREFIX = "@host";
   function hostPath(path) { return HOST_PREFIX + path; }
+  // v8HostPath 标记 CPA v8 管理接口（如 /v8/management/oauth/status）。
+  // CPA v8 已把旧版 /v0/management/get-auth-status 列入 retiredManagementRoutes
+  // （返回 404 空 body），继续轮询旧路径会得到「Unexpected end of JSON input」。
+  var V8_HOST_PREFIX = "@v8host";
+  var HOST_V8_MGMT = "/v8/management";
+  function v8HostPath(path) { return V8_HOST_PREFIX + path; }
 
   function api(method, path, body) {
     // 闸门：身份未确认（或已判定失效）时绝不发请求。
@@ -920,18 +926,30 @@ details.fold > div { padding: 0 0 8px; }
     if (!key) return Promise.resolve(null);
     var headers = { "Content-Type": "application/json" };
     headers["Authorization"] = "Bearer " + key;
-    var url = path.indexOf(HOST_PREFIX) === 0
-      ? HOST_MGMT + path.slice(HOST_PREFIX.length)
-      : MGMT + path;
+    var url = path.indexOf(V8_HOST_PREFIX) === 0
+      ? HOST_V8_MGMT + path.slice(V8_HOST_PREFIX.length)
+      : (path.indexOf(HOST_PREFIX) === 0
+        ? HOST_MGMT + path.slice(HOST_PREFIX.length)
+        : MGMT + path);
     return fetch(url, {
       method: method,
       headers: headers,
       body: body ? JSON.stringify(body) : undefined
     }).then(function (resp) {
       if (haltOnAuthFailure(resp.status)) return null;
-      return resp.json().then(function (data) {
+      return resp.text().then(function (text) {
+        var data = null;
+        if (text && text.trim()) {
+          try {
+            data = JSON.parse(text);
+          } catch (parseErr) {
+            var syntaxErr = new Error("HTTP " + resp.status + " 非 JSON 响应（" + text.trim().slice(0, 60) + "）");
+            syntaxErr.status = resp.status;
+            throw syntaxErr;
+          }
+        }
         if (!resp.ok) {
-          var msg = (data && data.error) ? data.error : ("HTTP " + resp.status);
+          var msg = (data && data.error) ? data.error : ("HTTP " + resp.status + (text ? "：" + text.trim().slice(0, 60) : ""));
           var failure = new Error(msg);
           // 把状态码带出去：调用方要按 409 / 400 分流，而不是匹配中文文案。
           failure.status = resp.status;
@@ -2528,10 +2546,9 @@ details.fold > div { padding: 0 0 8px; }
   // ---- 添加账号（OAuth 设备授权）----
   //
   // 这两个接口是**宿主**提供的（不是本插件的路由）：
-  //   GET /v0/management/workbuddy-auth-url?realm=cn|global   取授权链接
-  //   GET /v0/management/get-auth-status?state=...            轮询授权状态
-  // 宿主按路径里的 "<provider>-auth-url" 把请求转给插件的 auth.login.start，
-  // 插件完成登录后由宿主把凭证落盘。
+  //   GET /v0/management/freetier-auth-url?vendor=<vendor_id>   取授权链接
+  //   GET /v8/management/oauth/status?state=...                  轮询授权状态（v8）
+  // 宿主按 provider 把请求转给插件的 auth.login.start，插件完成登录后由宿主把凭证落盘。
   var loginTimer = null;
 
   function stopLoginPolling() {
@@ -2964,7 +2981,7 @@ details.fold > div { padding: 0 0 8px; }
         status.textContent = "授权超时，请重新发起登录。";
         return;
       }
-      api("GET", hostPath("/get-auth-status?state=" + encodeURIComponent(state))).then(function (data) {
+      api("GET", v8HostPath("/oauth/status?state=" + encodeURIComponent(state))).then(function (data) {
         var value = (data && data.status) || "";
         if (value === "ok") {
           stopLoginPolling();
@@ -2983,8 +3000,8 @@ details.fold > div { padding: 0 0 8px; }
         }
         status.textContent = "等待授权中…（已等待 " + attempts * 2 + " 秒）";
       }).catch(function (err) {
-        stopLoginPolling();
-        status.textContent = "轮询失败：" + err.message;
+        // 瞬时网络/代理抖动或单轮上游超时不停轮询：交给 5 分钟总超时兜底。
+        status.textContent = "轮询暂时失败，继续重试中…（" + err.message + "）";
       });
     }, 2000);
   }
